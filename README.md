@@ -91,7 +91,7 @@ note content, just totals.
 |---|---|
 | Language | Python 3.14 |
 | Bot framework | aiogram 3.x (async) |
-| AI brain | Anthropic Claude (`claude-sonnet-4-6`) + prompt caching |
+| AI brain | Anthropic Claude (`claude-sonnet-4-6`): Claude subscription via `claude -p`, API (with prompt caching) as fallback |
 | Transcription | faster-whisper (local, CPU, int8) · OpenAI Whisper API (fallback) |
 | Embeddings | OpenAI `text-embedding-3-small` |
 | Vector search | pgvector (PostgreSQL extension) · HNSW index |
@@ -121,7 +121,8 @@ e-kb/
 │   │   ├── voice.py               # voice message handler
 │   │   └── text_note.py           # plain text (catch-all)
 │   ├── services/
-│   │   ├── llm.py                 # Claude API wrapper (complete / complete_with_history)
+│   │   ├── llm.py                 # Claude wrapper: CLI first, API fallback (complete / complete_with_history)
+│   │   ├── claude_cli.py          # async `claude -p` runner (subscription)
 │   │   ├── entry_service.py       # shared pipeline: classify → title → embed → save
 │   │   ├── classifier.py          # classify_entry / generate_title / extract_structured
 │   │   ├── transcription.py       # faster-whisper (local) or Whisper API
@@ -208,8 +209,21 @@ Required values in `.env`:
 ```
 TELEGRAM_BOT_TOKEN=       # from @BotFather
 OPENAI_API_KEY=           # for Whisper API fallback + embeddings
-ANTHROPIC_API_KEY=        # for Claude (classification, /ask, /draft, digests)
 DATABASE_URL=postgresql+asyncpg://kbbot:changeme@localhost:5432/kbbot
+```
+
+Claude (classification, /ask, /draft, digests) goes through the **Claude subscription** first: the
+`claude` CLI must be installed and logged in as the user the bot runs as (`alkotrader`):
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash   # installs ~/.local/bin/claude
+claude                                          # then /login once, and /exit
+```
+
+```
+ANTHROPIC_API_KEY=        # optional: API fallback when the subscription limit is hit or the CLI fails
+LLM_BACKEND=auto          # auto (CLI, then API) | cli | api
+CLAUDE_CLI_BIN=           # optional: path to claude if it's not on PATH or in ~/.local/bin
 ```
 
 Optional (webhook mode):

@@ -96,7 +96,7 @@ async def cmd_ask(message: Message) -> None:
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /ask user %s", e, user_id)
         clear_history(user_id)
-        await thinking.edit_text(f"⚠️ Claude API unavailable ({e}). Please try again later.")
+        await thinking.edit_text(f"⚠️ Claude unavailable ({e}). Please try again later.")
     except Exception:
         logger.exception("Ask failed for user %s", user_id)
         clear_history(user_id)

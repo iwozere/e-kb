@@ -51,6 +51,6 @@ async def handle_text(message: Message) -> None:
     )
     if degraded_reason:
         await message.answer(
-            f"⚠️ Claude API unavailable ({degraded_reason}) — saved as a "
+            f"⚠️ Claude unavailable ({degraded_reason}) — saved as a "
             "plain note without AI classification."
         )

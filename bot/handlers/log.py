@@ -85,7 +85,7 @@ async def cmd_log(message: Message) -> None:
         data = json.loads(raw.strip())
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /log user %s", e, user_id)
-        await thinking.edit_text(f"⚠️ Claude API unavailable ({e}). Please try again later.")
+        await thinking.edit_text(f"⚠️ Claude unavailable ({e}). Please try again later.")
         return
     except Exception:
         logger.exception("Log parse failed for user %s", user_id)
@@ -160,6 +160,6 @@ async def cmd_log(message: Message) -> None:
     await thinking.edit_text(f"✅ {emoji} {log_type.capitalize()} logged: {title}")
     if degraded_reason:
         await message.answer(
-            f"⚠️ Claude API unavailable ({degraded_reason}) — title saved "
+            f"⚠️ Claude unavailable ({degraded_reason}) — title saved "
             "as a text prefix instead of AI-generated."
         )

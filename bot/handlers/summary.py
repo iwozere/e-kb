@@ -38,7 +38,7 @@ async def cmd_day(message: Message) -> None:
         await thinking.edit_text(f"📋 <b>Daily summary</b>\n\n{summary}")
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /day user %s", e, user_id)
-        await thinking.edit_text(f"⚠️ Claude API unavailable ({e}). Please try again later.")
+        await thinking.edit_text(f"⚠️ Claude unavailable ({e}). Please try again later.")
     except Exception:
         logger.exception("Daily digest failed for user %s", user_id)
         await thinking.edit_text("Failed to generate summary. Please try again.")
@@ -70,7 +70,7 @@ async def cmd_summary(message: Message) -> None:
         await thinking.edit_text(f"📊 <b>Weekly summary</b>\n\n{summary}")
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /summary user %s", e, user_id)
-        await thinking.edit_text(f"⚠️ Claude API unavailable ({e}). Please try again later.")
+        await thinking.edit_text(f"⚠️ Claude unavailable ({e}). Please try again later.")
     except Exception:
         logger.exception("Weekly summary failed for user %s", user_id)
         await thinking.edit_text("Failed to generate summary. Please try again.")

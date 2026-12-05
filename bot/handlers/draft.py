@@ -78,7 +78,7 @@ async def cmd_draft(message: Message) -> None:
         )
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /draft user %s", e, user_id)
-        await thinking.edit_text(f"⚠️ Claude API unavailable ({e}). Please try again later.")
+        await thinking.edit_text(f"⚠️ Claude unavailable ({e}). Please try again later.")
     except Exception:
         logger.exception("Draft failed for user %s", user_id)
         await thinking.edit_text("Draft generation failed. Please try again.")
@@ -146,7 +146,7 @@ async def cb_regen_draft(callback: CallbackQuery) -> None:
         )
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) regenerating draft for user %s", e, user_id)
-        await callback.message.answer(f"⚠️ Claude API unavailable ({e}). Please try again later.")
+        await callback.message.answer(f"⚠️ Claude unavailable ({e}). Please try again later.")
     except Exception:
         logger.exception("Regenerate draft failed for user %s", user_id)
         await callback.message.answer("Regeneration failed. Please try again.")

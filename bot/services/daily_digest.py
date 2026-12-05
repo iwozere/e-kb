@@ -152,7 +152,7 @@ async def scheduled_daily_digest(bot, user_id: int, first_name: str) -> None:
         logger.error("LLM unavailable (%s) for scheduled daily digest, user %s", e, user_id)
         await bot.send_message(
             user_id,
-            f"⚠️ Couldn't generate today's daily summary — Claude API unavailable ({e}).",
+            f"⚠️ Couldn't generate today's daily summary — Claude unavailable ({e}).",
         )
     except Exception:
         logger.exception("Scheduled daily digest failed for user %s", user_id)
@@ -175,7 +175,7 @@ async def scheduled_weekly_digest(bot, user_id: int, first_name: str) -> None:
         logger.error("LLM unavailable (%s) for scheduled weekly digest, user %s", e, user_id)
         await bot.send_message(
             user_id,
-            f"⚠️ Couldn't generate this week's summary — Claude API unavailable ({e}).",
+            f"⚠️ Couldn't generate this week's summary — Claude unavailable ({e}).",
         )
     except Exception:
         logger.exception("Scheduled weekly digest failed for user %s", user_id)

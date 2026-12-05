@@ -70,6 +70,6 @@ async def handle_voice(message: Message, bot: Bot) -> None:
     )
     if degraded_reason:
         await message.answer(
-            f"⚠️ Claude API unavailable ({degraded_reason}) — saved as a "
+            f"⚠️ Claude unavailable ({degraded_reason}) — saved as a "
             "plain note without AI classification."
         )

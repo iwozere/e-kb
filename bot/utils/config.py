@@ -45,8 +45,9 @@ class WhisperConfig:
 class Settings:
     telegram_bot_token: str
     openai_api_key: str
-    anthropic_api_key: str
+    anthropic_api_key: str  # empty = no API fallback (LLM_BACKEND=auto/cli)
     database_url: str
+    llm_backend: str = "auto"  # auto = Claude CLI (subscription) then API; cli; api
     webhook_host: str = ""
     webhook_path: str = "/webhook"
     web_port: int = 8080
@@ -65,11 +66,18 @@ def _load() -> Settings:
     digest_raw = cfg.get("digest", {})
     whisper_raw = cfg.get("whisper", {})
 
+    llm_backend = os.environ.get("LLM_BACKEND", "auto").strip().lower() or "auto"
+    if llm_backend not in ("auto", "cli", "api"):
+        raise RuntimeError(f"LLM_BACKEND must be auto, cli or api, got {llm_backend!r}")
+
     return Settings(
         telegram_bot_token=_require_env("TELEGRAM_BOT_TOKEN"),
         openai_api_key=_require_env("OPENAI_API_KEY"),
-        anthropic_api_key=_require_env("ANTHROPIC_API_KEY"),
+        anthropic_api_key=(
+            _require_env("ANTHROPIC_API_KEY") if llm_backend == "api" else os.environ.get("ANTHROPIC_API_KEY", "")
+        ),
         database_url=_require_env("DATABASE_URL"),
+        llm_backend=llm_backend,
         webhook_host=os.environ.get("WEBHOOK_HOST", ""),
         webhook_path=os.environ.get("WEBHOOK_PATH", "/webhook"),
         web_port=int(os.environ.get("WEB_PORT", "8080")),
