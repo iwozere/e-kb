@@ -116,7 +116,10 @@ class RunCliTests(unittest.TestCase):
 
 
 def _api_response(text: str = "from api"):
-    return SimpleNamespace(content=[SimpleNamespace(type="text", text=text)])
+    from anthropic.types import TextBlock, ThinkingBlock
+
+    thinking = ThinkingBlock(type="thinking", thinking="...", signature="sig")
+    return SimpleNamespace(content=[thinking, TextBlock(type="text", text=text)])
 
 
 class FallbackTests(unittest.TestCase):

@@ -107,7 +107,8 @@ async def _create_message(*, max_tokens: int, system, messages: list, effort: st
             max_tokens=max_tokens,
             system=system,
             messages=messages,
-            output_config={"effort": effort},
+            # Sent as extra_body: older SDKs (and their type stubs) don't know output_config yet.
+            extra_body={"output_config": {"effort": effort}},
         )
     except anthropic.APIStatusError as e:
         reason = _usage_error_reason(e)
@@ -171,7 +172,8 @@ async def _generate(*, system: str, messages: list, cli_prompt: str, max_tokens:
         messages=messages,
         effort=effort,
     )
-    return response.content[0].text
+    # Only text blocks carry text; the content list can also hold other block types.
+    return "".join(block.text for block in response.content if isinstance(block, anthropic.types.TextBlock))
 
 
 async def complete(
