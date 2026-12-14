@@ -93,7 +93,7 @@ async def draft_reply(
     return await complete(
         system=system,
         user=user_msg,
-        max_tokens=800,
+        max_tokens=1100,
         cache_system=True,
         effort="medium",
     )

@@ -10,7 +10,7 @@ Designed to run on a **Raspberry Pi 5** (Ubuntu 25.10) — no cloud servers requ
 
 | Area | What it does |
 |---|---|
-| 🎙 **Voice capture** | Transcribes voice messages (local faster-whisper or OpenAI Whisper API) |
+| 🎙 **Voice capture** | Transcribes voice messages (local faster-whisper or OpenAI `gpt-transcribe`) |
 | 📝 **Text notes** | Saves any plain text message as a note |
 | 🗂 **Auto-classification** | Claude tags each entry: `note`, `book`, `health`, or `sport` |
 | 🏷 **Auto-title** | 5-word title generated for every entry |
@@ -91,8 +91,8 @@ note content, just totals.
 |---|---|
 | Language | Python 3.14 |
 | Bot framework | aiogram 3.x (async) |
-| AI brain | Anthropic Claude (`claude-sonnet-4-6`): Claude subscription via `claude -p`, API (with prompt caching) as fallback |
-| Transcription | faster-whisper (local, CPU, int8) · OpenAI Whisper API (fallback) |
+| AI brain | Anthropic Claude (`claude-sonnet-5-5`): Claude subscription via `claude -p`, API (with prompt caching) as fallback |
+| Transcription | faster-whisper (local, CPU, int8) · OpenAI `gpt-transcribe` (fallback) |
 | Embeddings | OpenAI `text-embedding-3-small` |
 | Vector search | pgvector (PostgreSQL extension) · HNSW index |
 | Relational DB | PostgreSQL 17 |
@@ -125,7 +125,7 @@ e-kb/
 │   │   ├── claude_cli.py          # async `claude -p` runner (subscription)
 │   │   ├── entry_service.py       # shared pipeline: classify → title → embed → save
 │   │   ├── classifier.py          # classify_entry / generate_title / extract_structured
-│   │   ├── transcription.py       # faster-whisper (local) or Whisper API
+│   │   ├── transcription.py       # faster-whisper (local) or OpenAI API
 │   │   ├── embeddings.py          # OpenAI text-embedding-3-small
 │   │   ├── vector_store.py        # search_similar / fetch_today_entries / fetch_recent_summaries
 │   │   ├── conversation.py        # in-memory 5-turn history, 15-min expiry
@@ -186,16 +186,14 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Local (on-device) Whisper transcription is a separate, optional install — its backend
-(`ctranslate2`) doesn't ship Python 3.14 wheels yet. Add it on top only if your
-interpreter is supported:
+Local (on-device) Whisper transcription is a separate, optional install on top:
 
 ```bash
 pip install -r requirements-local-whisper.txt
 ```
 
 Without it, `whisper.use_local: true` in `config.yaml` still works — it logs a
-warning and falls back to the OpenAI Whisper API automatically.
+warning and falls back to the OpenAI transcription API automatically.
 
 ### 4. Configuration
 
@@ -208,7 +206,7 @@ Required values in `.env`:
 
 ```
 TELEGRAM_BOT_TOKEN=       # from @BotFather
-OPENAI_API_KEY=           # for Whisper API fallback + embeddings
+OPENAI_API_KEY=           # for transcription fallback + embeddings
 DATABASE_URL=postgresql+asyncpg://kbbot:changeme@localhost:5432/kbbot
 ```
 

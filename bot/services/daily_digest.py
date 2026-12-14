@@ -76,7 +76,7 @@ async def generate_daily_summary(
         user=_DAILY_PROMPT.format(
             first_name=first_name, date=today, entries=entries_text
         ),
-        max_tokens=400,
+        max_tokens=600,
     )
 
     embedding = await _safe_embed(summary)
@@ -113,7 +113,7 @@ async def generate_weekly_summary(
     summary = await complete(
         system="You are a personal assistant helping create weekly reflections.",
         user=_WEEKLY_PROMPT.format(first_name=first_name, entries=entries_text),
-        max_tokens=600,
+        max_tokens=800,
     )
 
     embedding = await _safe_embed(summary)

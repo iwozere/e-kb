@@ -85,7 +85,7 @@ async def cmd_ask(message: Message) -> None:
             system=system,
             history=history,
             user=user_msg,
-            max_tokens=1500,
+            max_tokens=2000,
             cache_system=True,
         )
 

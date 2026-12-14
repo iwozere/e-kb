@@ -66,7 +66,7 @@ class RunCliTests(unittest.TestCase):
 
         with mock.patch.object(claude_cli.asyncio, "create_subprocess_exec", fake_exec), \
                 mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "sk-secret"}):
-            result = _run(claude_cli.run_cli("claude-sonnet-4-6", "sys", "question", binary="claude",
+            result = _run(claude_cli.run_cli("claude-sonnet-5-5", "sys", "question", binary="claude",
                                              timeout_s=timeout_s, cwd=Path(self.tmp.name)))
         return result, calls
 
@@ -85,7 +85,8 @@ class RunCliTests(unittest.TestCase):
         self.assertNotIn("ANTHROPIC_API_KEY", calls["env"])
         self.assertEqual(calls["env"]["DISABLE_AUTOUPDATER"], "1")
         cmd = list(calls["cmd"])
-        self.assertEqual(cmd[cmd.index("--model") + 1], "claude-sonnet-4-6")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "claude-sonnet-5-5")
+        self.assertEqual(cmd[cmd.index("--effort") + 1], "low")
         self.assertEqual(cmd[cmd.index("--system-prompt") + 1], "sys")
 
     def test_quota_error(self) -> None:
@@ -181,6 +182,21 @@ class FallbackTests(unittest.TestCase):
         self.assertIn("User: q1", prompt)
         self.assertIn("Assistant: a1", prompt)
         self.assertTrue(prompt.endswith("q2"))
+        self.assertEqual(cli.call_args.kwargs["effort"], "medium")
+
+
+class ApiRequestTests(unittest.TestCase):
+    def test_request_settings(self) -> None:
+        _settings.anthropic_api_key = "sk-test"
+        _settings.llm_backend = "api"
+        create = mock.AsyncMock(return_value=_api_response())
+        client = SimpleNamespace(messages=SimpleNamespace(create=create))
+        with mock.patch.object(llm, "_get_client", return_value=client):
+            self.assertEqual(_run(llm.complete("s", "u")), "from api")
+        request = create.call_args.kwargs
+        self.assertEqual(request["model"], "claude-sonnet-5-5")
+        self.assertEqual(request["output_config"], {"effort": "low"})
+        self.assertEqual(request["thinking"], {"type": "between_tools"})
 
 
 if __name__ == "__main__":

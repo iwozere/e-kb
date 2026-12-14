@@ -52,7 +52,7 @@ async def classify_entry(text: str) -> str:
         response = await complete(
             system="You are a text classifier. Return only valid JSON, no prose.",
             user=CLASSIFY_PROMPT.format(text=text[:500]),
-            max_tokens=50,
+            max_tokens=100,
         )
         data = json.loads(response.strip())
         entry_type = str(data.get("type", "note")).lower()
@@ -81,7 +81,7 @@ async def generate_title(text: str) -> str:
                 "Return ONLY the title text, nothing else."
             ),
             user=text[:500],
-            max_tokens=20,
+            max_tokens=40,
         )
         return response.strip().strip('"').strip("'")
     except LLMUsageError:
@@ -105,7 +105,7 @@ async def extract_structured(entry_type: str, text: str) -> dict:
         response = await complete(
             system="You are a data extractor. Return ONLY valid JSON, no prose.",
             user=prompt_template.format(text=text[:400]),
-            max_tokens=150,
+            max_tokens=200,
         )
         return json.loads(response.strip())
     except Exception:

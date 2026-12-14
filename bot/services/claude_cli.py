@@ -92,11 +92,12 @@ def classify_error(envelope: dict | None, stderr: str) -> str:
     return "other"
 
 
-def build_command(binary: str, model: str, system: str) -> list[str]:
+def build_command(binary: str, model: str, system: str, effort: str) -> list[str]:
     """The command line; the prompt goes in on stdin."""
     return [
         binary, "-p",
         "--model", model,
+        "--effort", effort,
         "--output-format", "json",
         "--tools", "",
         "--restricted",
@@ -119,6 +120,7 @@ async def run_cli(
     system: str,
     prompt: str,
     *,
+    effort: str = "low",
     binary: str | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
     cwd: Path = DEFAULT_CWD,
@@ -131,7 +133,7 @@ async def run_cli(
     cwd.mkdir(parents=True, exist_ok=True)
     try:
         proc = await asyncio.create_subprocess_exec(
-            *build_command(binary, model, system),
+            *build_command(binary, model, system, effort),
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,

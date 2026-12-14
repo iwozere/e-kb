@@ -80,7 +80,7 @@ async def cmd_log(message: Message) -> None:
         raw = await complete(
             system="You are a structured data parser. Return ONLY valid JSON, no prose.",
             user=_PARSE_PROMPTS[log_type].format(text=log_text),
-            max_tokens=200,
+            max_tokens=300,
         )
         data = json.loads(raw.strip())
     except LLMUsageError as e:

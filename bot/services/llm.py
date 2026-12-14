@@ -1,6 +1,6 @@
 """Claude wrapper: the Claude subscription CLI first, the Anthropic API as fallback.
 
-All AI calls use claude-sonnet-4-6. LLM_BACKEND chooses the route:
+All AI calls use claude-sonnet-5-5. LLM_BACKEND chooses the route:
   auto (default)  ``claude -p`` (subscription, see claude_cli.py); when it
                   fails, the same request goes to the API if ANTHROPIC_API_KEY
                   is set.
@@ -9,9 +9,8 @@ All AI calls use claude-sonnet-4-6. LLM_BACKEND chooses the route:
 After a usage-limit or login failure the CLI is skipped for CLI_COOLDOWN_S, so
 every message doesn't wait for a CLI that will fail again.
 
-The CLI has no multi-turn input or effort setting: /ask history is sent as a
-transcript in the prompt, and ``effort`` / ``max_tokens`` / ``cache_system``
-only apply on the API route.
+The CLI has no multi-turn input: /ask history is sent as a transcript in the
+prompt. ``max_tokens`` / ``cache_system`` only apply on the API route.
 
 Prompt caching (API route):
   Pass cache_system=True to mark the system prompt as ephemeral-cacheable.
@@ -22,7 +21,7 @@ Prompt caching (API route):
 import asyncio
 import logging
 import time
-from typing import Union
+from typing import Literal, Union
 
 import anthropic
 
@@ -31,7 +30,9 @@ from bot.utils.config import settings
 
 logger = logging.getLogger(__name__)
 
-MODEL = "claude-sonnet-4-6"
+MODEL = "claude-sonnet-5-5"
+
+Effort = Literal["low", "medium", "high"]
 
 CLI_COOLDOWN_S = 3600.0
 # The CLI is a separate process per call; don't start many at once on the Pi.
@@ -95,7 +96,7 @@ def _build_system(text: str, cache: bool) -> Union[str, list]:
     return text
 
 
-async def _create_message(*, max_tokens: int, system, messages: list, effort: str):
+async def _create_message(*, max_tokens: int, system, messages: list, effort: Effort):
     """Shared API call site for messages.create(). Translates account/usage-level
     API errors into LLMUsageError so callers can distinguish them from
     transient or parsing failures; other errors propagate unchanged."""
@@ -107,8 +108,9 @@ async def _create_message(*, max_tokens: int, system, messages: list, effort: st
             max_tokens=max_tokens,
             system=system,
             messages=messages,
-            # Sent as extra_body: older SDKs (and their type stubs) don't know output_config yet.
-            extra_body={"output_config": {"effort": effort}},
+            output_config={"effort": effort},
+            # No thinking before the answer: it would count toward the small max_tokens limits.
+            thinking={"type": "between_tools"},
         )
     except anthropic.APIStatusError as e:
         reason = _usage_error_reason(e)
@@ -139,15 +141,15 @@ def _block_cli(reason: str) -> None:
     _cli_block_reason = reason
 
 
-async def _cli_text(system: str, prompt: str) -> str:
+async def _cli_text(system: str, prompt: str, effort: Effort) -> str:
     global _cli_semaphore
     if _cli_semaphore is None:
         _cli_semaphore = asyncio.Semaphore(_CLI_CONCURRENCY)
     async with _cli_semaphore:
-        return await run_cli(MODEL, system, prompt)
+        return await run_cli(MODEL, system, prompt, effort=effort)
 
 
-async def _generate(*, system: str, messages: list, cli_prompt: str, max_tokens: int, cache_system: bool, effort: str) -> str:
+async def _generate(*, system: str, messages: list, cli_prompt: str, max_tokens: int, cache_system: bool, effort: Effort) -> str:
     """CLI first (unless LLM_BACKEND=api), then the API as fallback."""
     backend = settings.llm_backend
     has_api = bool(settings.anthropic_api_key)
@@ -157,7 +159,7 @@ async def _generate(*, system: str, messages: list, cli_prompt: str, max_tokens:
             logger.info("Claude CLI skipped (%s); using the API", blocked)
         else:
             try:
-                return await _cli_text(system, cli_prompt)
+                return await _cli_text(system, cli_prompt, effort)
             except CliError as e:
                 if e.kind in _CLI_USAGE_REASONS:
                     _block_cli(str(e))
@@ -181,7 +183,7 @@ async def complete(
     user: str,
     max_tokens: int = 1000,
     cache_system: bool = False,
-    effort: str = "low",
+    effort: Effort = "low",
 ) -> str:
     """Single-turn completion with optional system-prompt caching.
 
@@ -208,9 +210,9 @@ async def complete_with_history(
     system: str,
     history: list[dict],
     user: str,
-    max_tokens: int = 1500,
+    max_tokens: int = 2000,
     cache_system: bool = True,
-    effort: str = "medium",
+    effort: Effort = "medium",
 ) -> str:
     """
     Multi-turn completion with conversation history.

@@ -1,8 +1,8 @@
-"""Voice transcription: local faster-whisper (primary) or OpenAI Whisper API (fallback).
+"""Voice transcription: local faster-whisper (primary) or the OpenAI transcription API (fallback).
 
 Config:
   whisper.use_local: true   → faster-whisper on-device (RPi 5, ~15-20 s for 1 min audio)
-  whisper.use_local: false  → OpenAI Whisper API ($0.006/min), good for dev
+  whisper.use_local: false  → OpenAI gpt-transcribe ($0.0045/min), good for dev
 
 Telegram sends voice messages as OGG Opus.  Both backends accept OGG directly —
 ffmpeg and pydub are NOT required.
@@ -15,6 +15,8 @@ import logging
 from bot.utils.config import settings
 
 logger = logging.getLogger(__name__)
+
+_API_MODEL = "gpt-transcribe"
 
 _local_model = None  # loaded lazily
 
@@ -62,7 +64,7 @@ async def _transcribe_api(file_path: str) -> str:
     client = AsyncOpenAI(api_key=settings.openai_api_key)
     with open(file_path, "rb") as f:
         response = await client.audio.transcriptions.create(
-            model="whisper-1",
+            model=_API_MODEL,
             file=f,
         )
     return response.text
