@@ -139,6 +139,8 @@ e-kb/
 │   │   └── migrations/            # Alembic versions
 │   └── utils/
 │       ├── config.py              # Pydantic settings (config.yaml + .env)
+│       ├── llm_json.py            # read the JSON object in a Claude answer
+│       ├── telegram_text.py       # escape and split text for Telegram
 │       └── middleware.py          # AccessMiddleware (auth + user upsert)
 ├── config.yaml                    # admin IDs, feature flags, digest times, whisper config
 ├── .env                           # secrets (never commit)

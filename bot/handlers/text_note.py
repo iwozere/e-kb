@@ -6,6 +6,7 @@ from aiogram.types import Message
 from bot.db.session import AsyncSessionLocal
 from bot.services.entry_service import create_entry
 from bot.utils.config import settings
+from bot.utils.telegram_text import escape
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -47,7 +48,7 @@ async def handle_text(message: Message) -> None:
 
     emoji = _TYPE_EMOJI.get(str(entry.entry_type), "📝")
     await message.answer(
-        f"✅ {emoji} [{entry.entry_type}] saved: {entry.title}"
+        f"✅ {emoji} [{entry.entry_type}] saved: {escape(entry.title)}"
     )
     if degraded_reason:
         await message.answer(

@@ -5,6 +5,7 @@ from aiogram.types import Message
 
 from bot.db.models import UserProfile
 from bot.db.session import AsyncSessionLocal
+from bot.utils.telegram_text import escape
 
 router = Router()
 
@@ -32,8 +33,8 @@ async def cmd_profile(message: Message) -> None:
             )
             return
 
-        about = str(profile.about) if profile.about else "<i>Not set.</i>"
-        style = str(profile.style_prompt) if profile.style_prompt else "<i>Not set.</i>"
+        about = escape(profile.about) if profile.about else "<i>Not set.</i>"
+        style = escape(profile.style_prompt) if profile.style_prompt else "<i>Not set.</i>"
         await message.answer(
             f"<b>About you:</b>\n{about}\n\n"
             f"<b>Writing style:</b>\n{style}\n\n"

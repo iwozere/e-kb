@@ -1,8 +1,8 @@
 """Auto-classify entry type and generate titles via Claude."""
-import json
 import logging
 
 from bot.services.llm import LLMUsageError, complete
+from bot.utils.llm_json import parse_json_object
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ async def classify_entry(text: str) -> str:
             user=CLASSIFY_PROMPT.format(text=text[:500]),
             max_tokens=100,
         )
-        data = json.loads(response.strip())
+        data = parse_json_object(response)
         entry_type = str(data.get("type", "note")).lower()
         confidence = float(data.get("confidence", 0.0))
 
@@ -107,7 +107,7 @@ async def extract_structured(entry_type: str, text: str) -> dict:
             user=prompt_template.format(text=text[:400]),
             max_tokens=200,
         )
-        return json.loads(response.strip())
+        return parse_json_object(response)
     except Exception:
-        logger.warning("Structured extraction failed for type '%s'", entry_type)
+        logger.exception("Structured extraction failed for type '%s'", entry_type)
         return {}

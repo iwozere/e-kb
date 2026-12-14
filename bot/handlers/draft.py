@@ -23,6 +23,7 @@ from bot.db.session import AsyncSessionLocal
 from bot.services.llm import LLMUsageError
 from bot.services.style_engine import draft_reply
 from bot.utils.config import settings
+from bot.utils.telegram_text import replace_with_text
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -72,9 +73,8 @@ async def cmd_draft(message: Message) -> None:
         cid = str(uuid.uuid4())[:8]
         _pending[cid] = (incoming, draft)
 
-        await thinking.edit_text(
-            f"📧 <b>Draft reply:</b>\n\n{draft}",
-            reply_markup=_keyboard(cid),
+        await replace_with_text(
+            thinking, draft, header="📧 <b>Draft reply:</b>\n\n", reply_markup=_keyboard(cid)
         )
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /draft user %s", e, user_id)
@@ -140,8 +140,10 @@ async def cb_regen_draft(callback: CallbackQuery) -> None:
         _pending[new_cid] = (incoming, new_draft)
         _pending.pop(cid, None)
 
-        await callback.message.edit_text(
-            f"📧 <b>Draft reply (regenerated):</b>\n\n{new_draft}",
+        await replace_with_text(
+            callback.message,
+            new_draft,
+            header="📧 <b>Draft reply (regenerated):</b>\n\n",
             reply_markup=_keyboard(new_cid),
         )
     except LLMUsageError as e:

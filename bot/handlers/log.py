@@ -9,7 +9,6 @@ Syntax:
 Claude parses the log line and populates both entries and the matching
 structured table (books / health_metrics / sport_logs).
 """
-import json
 import logging
 from datetime import date
 
@@ -22,6 +21,8 @@ from bot.db.session import AsyncSessionLocal
 from bot.services.classifier import generate_title
 from bot.services.embeddings import get_embedding
 from bot.services.llm import LLMUsageError, complete
+from bot.utils.llm_json import parse_json_object
+from bot.utils.telegram_text import escape
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -82,7 +83,7 @@ async def cmd_log(message: Message) -> None:
             user=_PARSE_PROMPTS[log_type].format(text=log_text),
             max_tokens=300,
         )
-        data = json.loads(raw.strip())
+        data = parse_json_object(raw)
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /log user %s", e, user_id)
         await thinking.edit_text(f"⚠️ Claude unavailable ({e}). Please try again later.")
@@ -104,6 +105,7 @@ async def cmd_log(message: Message) -> None:
     try:
         embedding = await get_embedding(full_text)
     except Exception:
+        logger.exception("Embedding failed for user %s — storing without embedding", user_id)
         embedding = None
 
     try:
@@ -157,7 +159,7 @@ async def cmd_log(message: Message) -> None:
         return
 
     emoji = {"book": "📚", "health": "💊", "sport": "🏃"}[log_type]
-    await thinking.edit_text(f"✅ {emoji} {log_type.capitalize()} logged: {title}")
+    await thinking.edit_text(f"✅ {emoji} {log_type.capitalize()} logged: {escape(title)}")
     if degraded_reason:
         await message.answer(
             f"⚠️ Claude unavailable ({degraded_reason}) — title saved "

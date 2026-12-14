@@ -8,21 +8,23 @@ from aiogram.enums import ParseMode
 from aiogram.types import BotCommand
 from sqlalchemy import select
 
+import bot.services.scheduler as sched
 from bot.db.models import User
 from bot.db.session import AsyncSessionLocal
-import bot.handlers.admin as admin
-import bot.handlers.ask as ask
-import bot.handlers.delete as delete
-import bot.handlers.draft as draft
-import bot.handlers.export as export
-import bot.handlers.log as log
-import bot.handlers.profile as profile
-import bot.handlers.search as search
-import bot.handlers.start as start
-import bot.handlers.summary as summary
-import bot.handlers.text_note as text_note
-import bot.handlers.voice as voice
-import bot.services.scheduler as sched
+from bot.handlers import (
+    admin,
+    ask,
+    delete,
+    draft,
+    export,
+    log,
+    profile,
+    search,
+    start,
+    summary,
+    text_note,
+    voice,
+)
 from bot.utils.config import settings
 from bot.utils.middleware import AccessMiddleware
 
@@ -108,8 +110,8 @@ async def main() -> None:
 
 
 async def _run_webhook(bot: Bot, dp: Dispatcher) -> None:
-    from aiohttp import web  # noqa: PLC0415
-    from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application  # noqa: PLC0415
+    from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+    from aiohttp import web
 
     webhook_url = f"{settings.webhook_host}{settings.webhook_path}"
     await bot.set_webhook(

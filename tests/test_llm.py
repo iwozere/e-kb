@@ -19,8 +19,8 @@ _config_stub = types.ModuleType("bot.utils.config")
 _config_stub.settings = _settings  # type: ignore[attr-defined]
 sys.modules["bot.utils.config"] = _config_stub
 
-from bot.services import claude_cli, llm  # noqa: E402
-from bot.services.claude_cli import CliError  # noqa: E402
+from bot.services import claude_cli, llm
+from bot.services.claude_cli import CliError
 
 
 def _envelope(**overrides) -> str:
@@ -156,16 +156,14 @@ class FallbackTests(unittest.TestCase):
 
     def test_quota_without_api_key_is_usage_error(self) -> None:
         _settings.anthropic_api_key = ""
-        with self._cli(CliError("limit", kind="quota")):
-            with self.assertRaises(llm.LLMUsageError):
-                _run(llm.complete("s", "u"))
+        with self._cli(CliError("limit", kind="quota")), self.assertRaises(llm.LLMUsageError):
+            _run(llm.complete("s", "u"))
         self.api.assert_not_called()
 
     def test_cli_only_backend_does_not_fall_back(self) -> None:
         _settings.llm_backend = "cli"
-        with self._cli(CliError("boom")):
-            with self.assertRaises(RuntimeError):
-                _run(llm.complete("s", "u"))
+        with self._cli(CliError("boom")), self.assertRaises(RuntimeError):
+            _run(llm.complete("s", "u"))
         self.api.assert_not_called()
 
     def test_api_backend_skips_cli(self) -> None:

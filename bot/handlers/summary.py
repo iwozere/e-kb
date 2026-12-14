@@ -8,6 +8,7 @@ from aiogram.types import Message
 from bot.db.session import AsyncSessionLocal
 from bot.services.daily_digest import generate_daily_summary, generate_weekly_summary
 from bot.services.llm import LLMUsageError
+from bot.utils.telegram_text import replace_with_text
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -35,7 +36,7 @@ async def cmd_day(message: Message) -> None:
             )
             return
 
-        await thinking.edit_text(f"📋 <b>Daily summary</b>\n\n{summary}")
+        await replace_with_text(thinking, summary, header="📋 <b>Daily summary</b>\n\n")
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /day user %s", e, user_id)
         await thinking.edit_text(f"⚠️ Claude unavailable ({e}). Please try again later.")
@@ -67,7 +68,7 @@ async def cmd_summary(message: Message) -> None:
             )
             return
 
-        await thinking.edit_text(f"📊 <b>Weekly summary</b>\n\n{summary}")
+        await replace_with_text(thinking, summary, header="📊 <b>Weekly summary</b>\n\n")
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /summary user %s", e, user_id)
         await thinking.edit_text(f"⚠️ Claude unavailable ({e}). Please try again later.")

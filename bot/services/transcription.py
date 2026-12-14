@@ -11,6 +11,7 @@ The local model is loaded once at first use and kept in memory.
 """
 import asyncio
 import logging
+from pathlib import Path
 
 from bot.utils.config import settings
 
@@ -24,7 +25,7 @@ _local_model = None  # loaded lazily
 def _get_local_model():
     global _local_model
     if _local_model is None:
-        from faster_whisper import WhisperModel  # noqa: PLC0415
+        from faster_whisper import WhisperModel
 
         logger.info(
             "Loading faster-whisper model '%s' (first use — may take a moment)…",
@@ -41,7 +42,7 @@ def _get_local_model():
 
 def _local_model_available() -> bool:
     try:
-        import faster_whisper  # noqa: F401, PLC0415
+        import faster_whisper  # noqa: F401
     except ImportError:
         return False
     return True
@@ -59,14 +60,14 @@ async def _transcribe_local(file_path: str) -> str:
 
 
 async def _transcribe_api(file_path: str) -> str:
-    from openai import AsyncOpenAI  # noqa: PLC0415
+    from openai import AsyncOpenAI
 
     client = AsyncOpenAI(api_key=settings.openai_api_key)
-    with open(file_path, "rb") as f:
-        response = await client.audio.transcriptions.create(
-            model=_API_MODEL,
-            file=f,
-        )
+    path = Path(file_path)
+    response = await client.audio.transcriptions.create(
+        model=_API_MODEL,
+        file=(path.name, await asyncio.to_thread(path.read_bytes)),
+    )
     return response.text
 
 

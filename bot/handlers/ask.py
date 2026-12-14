@@ -14,11 +14,12 @@ from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import Message
 
-from bot.db.session import AsyncSessionLocal
 from bot.db.models import UserProfile
+from bot.db.session import AsyncSessionLocal
 from bot.services.conversation import add_turn, clear_history, get_history
 from bot.services.llm import LLMUsageError, complete_with_history
 from bot.services.vector_store import search_similar
+from bot.utils.telegram_text import replace_with_text
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -91,7 +92,7 @@ async def cmd_ask(message: Message) -> None:
 
         # Store only the plain question/answer pair, not the context injection
         add_turn(user_id, question, answer)
-        await thinking.edit_text(answer)
+        await replace_with_text(thinking, answer)
 
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for /ask user %s", e, user_id)

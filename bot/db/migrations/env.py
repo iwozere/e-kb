@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 load_dotenv()
 
-from bot.db.models import Base  # noqa: E402 — must come after sys.path fix
+from bot.db.models import Base
 
 config = context.config
 if config.config_file_name is not None:

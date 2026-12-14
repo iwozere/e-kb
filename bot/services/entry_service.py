@@ -57,7 +57,7 @@ async def create_entry(
     try:
         embedding = await get_embedding(text)
     except Exception:
-        logger.warning("Embedding failed for user %s — storing without embedding", user_id)
+        logger.exception("Embedding failed for user %s — storing without embedding", user_id)
         embedding = None
 
     entry = Entry(
@@ -130,4 +130,4 @@ async def _save_structured(
                 )
             )
     except Exception:
-        logger.warning("Structured sub-record insert failed for entry %s", entry_id)
+        logger.exception("Structured sub-record insert failed for entry %s", entry_id)

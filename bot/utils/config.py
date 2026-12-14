@@ -1,6 +1,5 @@
 import os
 from dataclasses import dataclass, field
-from typing import List
 
 import yaml
 from dotenv import load_dotenv
@@ -51,7 +50,7 @@ class Settings:
     webhook_host: str = ""
     webhook_path: str = "/webhook"
     web_port: int = 8080
-    admins: List[int] = field(default_factory=list)
+    admins: list[int] = field(default_factory=list)
     features: FeaturesConfig = field(default_factory=FeaturesConfig)
     digest: DigestConfig = field(default_factory=DigestConfig)
     whisper: WhisperConfig = field(default_factory=WhisperConfig)

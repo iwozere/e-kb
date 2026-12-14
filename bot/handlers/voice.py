@@ -9,6 +9,7 @@ from bot.db.session import AsyncSessionLocal
 from bot.services.entry_service import create_entry
 from bot.services.transcription import transcribe_voice
 from bot.utils.config import settings
+from bot.utils.telegram_text import escape
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -31,8 +32,8 @@ async def handle_voice(message: Message, bot: Bot) -> None:
 
     status_msg = await message.answer("🎙 Transcribing…")
 
-    tmp = tempfile.NamedTemporaryFile(suffix=".ogg", delete=False)
-    tmp.close()
+    with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as tmp:
+        pass  # only the name is needed; closed here so it can be written on Windows too
     try:
         await bot.download(voice, destination=tmp.name)
         transcript = await transcribe_voice(tmp.name)
@@ -66,7 +67,7 @@ async def handle_voice(message: Message, bot: Bot) -> None:
 
     emoji = _TYPE_EMOJI.get(str(entry.entry_type), "📝")
     await status_msg.edit_text(
-        f"✅ {emoji} [{entry.entry_type}] saved: {entry.title}"
+        f"✅ {emoji} [{entry.entry_type}] saved: {escape(entry.title)}"
     )
     if degraded_reason:
         await message.answer(

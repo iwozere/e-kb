@@ -21,7 +21,7 @@ Prompt caching (API route):
 import asyncio
 import logging
 import time
-from typing import Literal, Union
+from typing import Literal
 
 import anthropic
 
@@ -90,7 +90,7 @@ def _get_client() -> anthropic.AsyncAnthropic:
     return _client
 
 
-def _build_system(text: str, cache: bool) -> Union[str, list]:
+def _build_system(text: str, cache: bool) -> str | list:
     if cache:
         return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
     return text

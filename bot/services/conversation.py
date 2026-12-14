@@ -10,18 +10,17 @@ entries themselves are the permanent record.
 """
 import asyncio
 import logging
-from typing import Dict, List
 
 logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 900  # 15 minutes
 MAX_TURNS = 5  # keep last 5 exchanges = 10 messages
 
-_conversations: Dict[int, List[dict]] = {}
-_timers: Dict[int, asyncio.TimerHandle] = {}
+_conversations: dict[int, list[dict]] = {}
+_timers: dict[int, asyncio.TimerHandle] = {}
 
 
-def get_history(user_id: int) -> List[dict]:
+def get_history(user_id: int) -> list[dict]:
     """Return a copy of the current conversation history for this user."""
     return list(_conversations.get(user_id, []))
 

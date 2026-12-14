@@ -1,6 +1,6 @@
 """pgvector similarity search and entry fetch helpers."""
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Row, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +14,7 @@ async def search_similar(
     user_id: int,
     query: str,
     limit: int = 5,
-    entry_type: Optional[str] = None,
+    entry_type: str | None = None,
 ) -> Sequence[Row]:
     """
     Semantic search over a user's entries.
@@ -47,7 +47,7 @@ async def search_similar(
 
 async def fetch_today_entries(session: AsyncSession, user_id: int) -> list[Entry]:
     """All non-summary entries created today (UTC date)."""
-    from sqlalchemy import Date  # noqa: PLC0415
+    from sqlalchemy import Date
 
     result = await session.execute(
         select(Entry)
@@ -65,7 +65,7 @@ async def fetch_recent_summaries(
     days: int = 7,
 ) -> list[Entry]:
     """Daily summaries from the last ``days`` days, newest first."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    cutoff = datetime.now(UTC) - timedelta(days=days)
     result = await session.execute(
         select(Entry)
         .where(Entry.user_id == user_id)

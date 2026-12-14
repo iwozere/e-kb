@@ -1,9 +1,11 @@
+import datetime as dt
 import uuid
+from decimal import Decimal
 
 import sqlalchemy as sa
 from pgvector.sqlalchemy import Vector
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import DeclarativeBase, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -13,27 +15,27 @@ class Base(DeclarativeBase):
 class User(Base):
     __tablename__ = "users"
 
-    id = sa.Column(sa.BigInteger, primary_key=True)  # Telegram user_id
-    username = sa.Column(sa.Text, nullable=True)
-    first_name = sa.Column(sa.Text, nullable=True)
-    created_at = sa.Column(sa.TIMESTAMP(timezone=True), server_default=sa.func.now())
-    is_active = sa.Column(sa.Boolean, server_default="true", nullable=False)
+    id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True)  # Telegram user_id
+    username: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    first_name: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    created_at: Mapped[dt.datetime] = mapped_column(sa.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=True)
+    is_active: Mapped[bool] = mapped_column(sa.Boolean, server_default="true", nullable=False)
 
-    entries = relationship("Entry", back_populates="user")
-    profile = relationship("UserProfile", back_populates="user", uselist=False)
+    entries: Mapped[list[Entry]] = relationship(back_populates="user")
+    profile: Mapped[UserProfile | None] = relationship(back_populates="user")
 
 
 # Kept for backwards compatibility — not used in v2 (no billing)
 class Subscription(Base):
     __tablename__ = "subscriptions"
 
-    id = sa.Column(sa.Integer, primary_key=True, autoincrement=True)
-    user_id = sa.Column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
-    status = sa.Column(sa.Text, nullable=False)
-    stripe_customer_id = sa.Column(sa.Text, nullable=True)
-    stripe_sub_id = sa.Column(sa.Text, nullable=True)
-    valid_until = sa.Column(sa.TIMESTAMP(timezone=True), nullable=True)
-    created_at = sa.Column(sa.TIMESTAMP(timezone=True), server_default=sa.func.now())
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
+    status: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    stripe_customer_id: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    stripe_sub_id: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    valid_until: Mapped[dt.datetime | None] = mapped_column(sa.TIMESTAMP(timezone=True), nullable=True)
+    created_at: Mapped[dt.datetime] = mapped_column(sa.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=True)
 
 
 class UserProfile(Base):
@@ -41,99 +43,100 @@ class UserProfile(Base):
 
     __tablename__ = "user_profiles"
 
-    user_id = sa.Column(sa.BigInteger, sa.ForeignKey("users.id"), primary_key=True)
-    about = sa.Column(sa.Text, nullable=True)         # who you are
-    style_prompt = sa.Column(sa.Text, nullable=True)  # your writing style
-    updated_at = sa.Column(
+    user_id: Mapped[int] = mapped_column(sa.BigInteger, sa.ForeignKey("users.id"), primary_key=True)
+    about: Mapped[str | None] = mapped_column(sa.Text, nullable=True)         # who you are
+    style_prompt: Mapped[str | None] = mapped_column(sa.Text, nullable=True)  # your writing style
+    updated_at: Mapped[dt.datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True),
         server_default=sa.func.now(),
         onupdate=sa.func.now(),
+        nullable=True,
     )
 
-    user = relationship("User", back_populates="profile")
+    user: Mapped[User] = relationship(back_populates="profile")
 
 
 class Entry(Base):
     __tablename__ = "entries"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = sa.Column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
-    text = sa.Column(sa.Text, nullable=False)
-    entry_type = sa.Column(sa.Text, nullable=False, server_default="note")
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[int] = mapped_column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
+    text: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    entry_type: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="note")
     # 'note' | 'book' | 'health' | 'sport' | 'daily_summary' | 'weekly_summary'
-    source = sa.Column(sa.Text, nullable=False, server_default="text")
+    source: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="text")
     # 'text' | 'voice' | 'system'
-    title = sa.Column(sa.Text, nullable=True)          # auto-generated 5-word label
-    duration_s = sa.Column(sa.Integer, nullable=True)  # voice duration in seconds
-    embedding = sa.Column(Vector(1536), nullable=True)
-    chroma_synced = sa.Column(sa.Boolean, server_default="true")  # legacy compat field
-    created_at = sa.Column(sa.TIMESTAMP(timezone=True), server_default=sa.func.now())
+    title: Mapped[str | None] = mapped_column(sa.Text, nullable=True)          # auto-generated 5-word label
+    duration_s: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)  # voice duration in seconds
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(1536), nullable=True)
+    chroma_synced: Mapped[bool] = mapped_column(sa.Boolean, server_default="true", nullable=True)  # legacy compat field
+    created_at: Mapped[dt.datetime] = mapped_column(sa.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=True)
 
-    user = relationship("User", back_populates="entries")
-    book = relationship("Book", back_populates="entry", uselist=False)
-    health_metric = relationship("HealthMetric", back_populates="entry", uselist=False)
-    sport_log = relationship("SportLog", back_populates="entry", uselist=False)
+    user: Mapped[User] = relationship(back_populates="entries")
+    book: Mapped[Book | None] = relationship(back_populates="entry")
+    health_metric: Mapped[HealthMetric | None] = relationship(back_populates="entry")
+    sport_log: Mapped[SportLog | None] = relationship(back_populates="entry")
 
 
 class Book(Base):
     __tablename__ = "books"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = sa.Column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
-    entry_id = sa.Column(
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[int] = mapped_column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
+    entry_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("entries.id", ondelete="CASCADE"),
         nullable=True,
     )
-    title = sa.Column(sa.Text, nullable=False)
-    author = sa.Column(sa.Text, nullable=True)
-    status = sa.Column(sa.Text, server_default="reading")  # reading | finished | abandoned
-    rating = sa.Column(sa.Integer, nullable=True)          # 1–10
-    notes = sa.Column(sa.Text, nullable=True)
-    date_finished = sa.Column(sa.Date, nullable=True)
+    title: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    author: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    status: Mapped[str] = mapped_column(sa.Text, server_default="reading", nullable=True)  # reading | finished | abandoned
+    rating: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)          # 1–10
+    notes: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    date_finished: Mapped[dt.date | None] = mapped_column(sa.Date, nullable=True)
 
-    entry = relationship("Entry", back_populates="book")
+    entry: Mapped[Entry | None] = relationship(back_populates="book")
 
 
 class HealthMetric(Base):
     __tablename__ = "health_metrics"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = sa.Column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
-    entry_id = sa.Column(
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[int] = mapped_column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
+    entry_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("entries.id", ondelete="CASCADE"),
         nullable=True,
     )
-    date = sa.Column(sa.Date, nullable=False, server_default=sa.func.current_date())
-    metric_type = sa.Column(sa.Text, nullable=False)
+    date: Mapped[dt.date] = mapped_column(sa.Date, nullable=False, server_default=sa.func.current_date())
+    metric_type: Mapped[str] = mapped_column(sa.Text, nullable=False)
     # weight | sleep | blood_pressure | glucose | custom
-    value = sa.Column(sa.Numeric, nullable=True)
-    unit = sa.Column(sa.Text, nullable=True)
-    notes = sa.Column(sa.Text, nullable=True)
+    value: Mapped[Decimal | None] = mapped_column(sa.Numeric, nullable=True)
+    unit: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
 
-    entry = relationship("Entry", back_populates="health_metric")
+    entry: Mapped[Entry | None] = relationship(back_populates="health_metric")
 
 
 class SportLog(Base):
     __tablename__ = "sport_logs"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = sa.Column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
-    entry_id = sa.Column(
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[int] = mapped_column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
+    entry_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         sa.ForeignKey("entries.id", ondelete="CASCADE"),
         nullable=True,
     )
-    date = sa.Column(sa.Date, nullable=False, server_default=sa.func.current_date())
-    activity = sa.Column(sa.Text, nullable=False)
+    date: Mapped[dt.date] = mapped_column(sa.Date, nullable=False, server_default=sa.func.current_date())
+    activity: Mapped[str] = mapped_column(sa.Text, nullable=False)
     # run | gym | swim | bike | yoga | custom
-    duration_min = sa.Column(sa.Integer, nullable=True)
-    intensity = sa.Column(sa.Text, nullable=True)  # low | medium | high
-    distance_km = sa.Column(sa.Numeric, nullable=True)
-    notes = sa.Column(sa.Text, nullable=True)
+    duration_min: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    intensity: Mapped[str | None] = mapped_column(sa.Text, nullable=True)  # low | medium | high
+    distance_km: Mapped[Decimal | None] = mapped_column(sa.Numeric, nullable=True)
+    notes: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
 
-    entry = relationship("Entry", back_populates="sport_log")
+    entry: Mapped[Entry | None] = relationship(back_populates="sport_log")
 
 
 class EmailExample(Base):
@@ -141,9 +144,9 @@ class EmailExample(Base):
 
     __tablename__ = "email_examples"
 
-    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = sa.Column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
-    incoming = sa.Column(sa.Text, nullable=False)
-    outgoing = sa.Column(sa.Text, nullable=False)
-    context = sa.Column(sa.Text, nullable=True)  # work | personal | formal
-    created_at = sa.Column(sa.TIMESTAMP(timezone=True), server_default=sa.func.now())
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[int] = mapped_column(sa.BigInteger, sa.ForeignKey("users.id"), nullable=False)
+    incoming: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    outgoing: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    context: Mapped[str | None] = mapped_column(sa.Text, nullable=True)  # work | personal | formal
+    created_at: Mapped[dt.datetime] = mapped_column(sa.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=True)

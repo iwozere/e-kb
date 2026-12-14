@@ -144,7 +144,7 @@ async def run_cli(
         raise CliError(f"claude CLI not found at {binary}", kind="auth") from e
     try:
         out, err = await asyncio.wait_for(proc.communicate(prompt.encode("utf-8")), timeout=timeout_s)
-    except asyncio.TimeoutError as e:
+    except TimeoutError as e:
         proc.kill()
         await proc.wait()
         raise CliError(f"claude didn't answer within {timeout_s:.0f} s", kind="timeout") from e

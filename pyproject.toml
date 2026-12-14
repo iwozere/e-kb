@@ -1,0 +1,13 @@
+# Settings for the code checkers only; dependencies live in requirements.txt.
+#   uvx ruff check bot tests
+#   uvx pyright --pythonpath .venv/bin/python bot tests   (Windows: .venv/Scripts/python.exe)
+# *_DISABLED.py are unused stubs kept for reference.
+
+[tool.ruff]
+target-version = "py314"
+extend-exclude = ["*_DISABLED.py"]
+
+[tool.pyright]
+pythonVersion = "3.14"
+include = ["bot", "tests"]
+exclude = ["**/*_DISABLED.py", "**/__pycache__"]

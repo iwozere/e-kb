@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import Entry
 from bot.db.session import AsyncSessionLocal
+from bot.utils.telegram_text import escape
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -45,7 +46,7 @@ async def cmd_start(message: Message) -> None:
     if not message.from_user:
         return
     name = message.from_user.first_name or "there"
-    await message.answer(_HELP.format(name=name))
+    await message.answer(_HELP.format(name=escape(name)))
 
 
 @router.message(Command("help"))

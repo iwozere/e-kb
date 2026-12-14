@@ -18,6 +18,7 @@ from aiogram.types import (
 
 from bot.db.models import Entry
 from bot.db.session import AsyncSessionLocal
+from bot.utils.telegram_text import escape
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -73,8 +74,8 @@ async def cmd_delete(message: Message) -> None:
         entry_type = str(entry.entry_type)
         source = str(entry.source)
         date_str = entry.created_at.strftime("%Y-%m-%d %H:%M UTC")
-        title_str = f" · {entry.title}" if entry.title else ""
-        preview = str(entry.text)[:200].replace("<", "&lt;").replace(">", "&gt;")
+        title_str = f" · {escape(entry.title)}" if entry.title else ""
+        preview = escape(entry.text[:200])
         if len(str(entry.text)) > 200:
             preview += "…"
 
@@ -90,7 +91,7 @@ async def cmd_delete(message: Message) -> None:
 
 @router.callback_query(F.data.startswith("confirm_delete:"))
 async def cb_confirm_delete(callback: CallbackQuery) -> None:
-    if not callback.from_user or not callback.message:
+    if not callback.from_user or not callback.message or not callback.data:
         await callback.answer()
         return
 

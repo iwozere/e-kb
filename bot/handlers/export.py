@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from aiogram import Router
 from aiogram.filters import Command
@@ -31,7 +31,7 @@ async def cmd_export(message: Message) -> None:
         await message.answer("You have no notes to export yet.")
         return
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     lines = [
         "# Knowledge Base Export\n",
         f"Exported: {now.strftime('%Y-%m-%d %H:%M UTC')}  ",

@@ -29,7 +29,7 @@ def setup_schedules(
     For a personal bot the users list is just the admin(s) from config.yaml.
     The bot object is captured in the job closure so APScheduler can call it.
     """
-    from bot.services.daily_digest import (  # noqa: PLC0415
+    from bot.services.daily_digest import (
         scheduled_daily_digest,
         scheduled_weekly_digest,
     )

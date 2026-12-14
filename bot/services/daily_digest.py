@@ -7,7 +7,7 @@
 Both generators save the result as a new Entry in the DB, then return the text.
 """
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +17,7 @@ from bot.services.embeddings import get_embedding
 from bot.services.llm import LLMUsageError, complete
 from bot.services.vector_store import fetch_recent_summaries, fetch_today_entries
 from bot.utils.config import settings
+from bot.utils.telegram_text import html_parts
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ async def generate_daily_summary(
     entries_text = "\n\n---\n\n".join(
         f"[{e.entry_type}] {e.text}" for e in entries
     )
-    today = datetime.now(timezone.utc).strftime("%B %d, %Y")
+    today = datetime.now(UTC).strftime("%B %d, %Y")
 
     summary = await complete(
         system="You are a personal assistant helping summarise daily notes.",
@@ -117,7 +118,7 @@ async def generate_weekly_summary(
     )
 
     embedding = await _safe_embed(summary)
-    today = datetime.now(timezone.utc).strftime("%B %d, %Y")
+    today = datetime.now(UTC).strftime("%B %d, %Y")
 
     new_entry = Entry(
         user_id=user_id,
@@ -143,11 +144,8 @@ async def scheduled_daily_digest(bot, user_id: int, first_name: str) -> None:
             if text:
                 await session.commit()
         if text:
-            await bot.send_message(
-                user_id,
-                f"📋 *Daily summary*\n\n{text}",
-                parse_mode="Markdown",
-            )
+            for part in html_parts(text, header="📋 <b>Daily summary</b>\n\n"):
+                await bot.send_message(user_id, part)
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for scheduled daily digest, user %s", e, user_id)
         await bot.send_message(
@@ -166,11 +164,8 @@ async def scheduled_weekly_digest(bot, user_id: int, first_name: str) -> None:
             if text:
                 await session.commit()
         if text:
-            await bot.send_message(
-                user_id,
-                f"📊 *Weekly summary*\n\n{text}",
-                parse_mode="Markdown",
-            )
+            for part in html_parts(text, header="📊 <b>Weekly summary</b>\n\n"):
+                await bot.send_message(user_id, part)
     except LLMUsageError as e:
         logger.error("LLM unavailable (%s) for scheduled weekly digest, user %s", e, user_id)
         await bot.send_message(
@@ -185,5 +180,5 @@ async def _safe_embed(text: str) -> list | None:
     try:
         return await get_embedding(text)
     except Exception:
-        logger.warning("Could not embed summary")
+        logger.exception("Could not embed summary")
         return None

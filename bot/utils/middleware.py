@@ -12,7 +12,8 @@ admin already only ever sees their own entries. This middleware only gates
 *entry* to the bot.
 """
 import logging
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
