@@ -1,12 +1,14 @@
 # Optional: local (on-device) Whisper transcription via faster-whisper.
 #
-# Install this on top of requirements.txt ONLY on a Python interpreter whose
-# version ctranslate2 has published wheels for (Python 3.14 is not yet
-# supported as of writing — see https://github.com/OpenNMT/CTranslate2).
+# Install this on top of requirements.txt. Python 3.14 works since ctranslate2
+# 4.9.3 (December 2026), which has Linux ARM64 wheels too.
 #
 #   pip install -r requirements.txt -r requirements-local-whisper.txt
 #
 # Without this installed, set whisper.use_local: false in config.yaml (or
 # just leave it true — transcription.py detects the missing import and falls
-# back to the OpenAI Whisper API automatically, with a warning in the logs).
-faster-whisper>=1.0.0
+# back to the OpenAI transcription API automatically, with a warning in the logs).
+faster-whisper==1.2.1
+ctranslate2==4.9.3
+# faster-whisper 1.2.1 fails with av 19 ("unexpected keyword argument 'metadata_errors'").
+av==18.1.1
